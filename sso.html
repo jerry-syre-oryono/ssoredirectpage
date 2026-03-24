@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAK AUTH - Webmail Self Help Portal</title>
+    <link rel="icon" type="image/png" href="./Mak-Logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            overflow: hidden;
+            background: #022c22;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        h1, h2 {
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 400 !important;
+        }
+
+        .panel h2 {
+            letter-spacing: -0.02em;
+        }
+
+        .panel p {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            font-size: 0.75rem !important;
+        }
+
+        .split-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        .panel {
+            position: relative;
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            will-change: flex, opacity;
+        }
+
+        .panel.active {
+            flex: 100;
+            cursor: default;
+        }
+
+        .panel-bg {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            z-index: 0;
+            will-change: transform;
+        }
+
+        .panel-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            /* Removed CSS transition as it conflicts with GSAP and hover performance */
+        }
+
+        /* Option 2: Glass Shield for Icons */
+        .icon-shield {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+
+        #student-panel .icon-shield { border-color: rgba(239, 68, 68, 0.3); }
+        #staff-panel .icon-shield { border-color: rgba(34, 197, 94, 0.3); }
+
+        .panel:hover .icon-shield {
+            transform: scale(1.15);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+        }
+
+        .panel.active .icon-shield {
+            transform: scale(0.8);
+            opacity: 0.8;
+        }
+
+        .floating-icon {
+            font-size: 2.5rem !important;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.3));
+        }
+
+        .panel-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            color: white;
+            width: 100%;
+            max-width: 400px;
+            padding: 2rem;
+            pointer-events: none;
+        }
+        
+        .panel-content * {
+            pointer-events: auto;
+        }
+
+        .panel-submenu {
+            display: none;
+            opacity: 0;
+            transform: translateY(30px);
+            margin-top: 2rem;
+            pointer-events: none;
+        }
+
+        .panel.active .panel-submenu {
+            pointer-events: auto;
+        }
+
+        /* Loading Spinner Style */
+        .loading-spinner {
+            display: none;
+            position: absolute;
+            right: 1.5rem;
+            color: #ccc;
+        }
+
+        .submenu-link.is-loading .loading-spinner {
+            display: block;
+        }
+
+        .submenu-link.is-loading i:not(.loading-spinner),
+        .submenu-link.is-loading div {
+            opacity: 0.3;
+        }
+
+        /* Combined: Shine Sweep + Glass Inversion */
+        .submenu-link {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid transparent;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            isolation: isolate;
+        }
+
+        .submenu-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                120deg,
+                transparent,
+                rgba(255, 255, 255, 0.4),
+                transparent
+            );
+            transition: all 0.8s ease;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .submenu-link:hover::before {
+            left: 150%;
+        }
+
+        .submenu-link:hover {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transform: translateY(-8px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        #student-panel .submenu-link:hover { border-color: rgba(239, 68, 68, 0.5); }
+        #staff-panel .submenu-link:hover { border-color: rgba(34, 197, 94, 0.5); }
+
+        .submenu-link:hover span, 
+        .submenu-link:hover i {
+            color: white !important;
+        }
+
+        .submenu-link:hover i {
+            transform: scale(1.2);
+        }
+
+        .submenu-link:active {
+            transform: translateY(-2px);
+        }
+
+        /* Diagonal glow effect */
+        .panel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, transparent 60%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .back-btn {
+            position: fixed;
+            top: 2rem;
+            left: 2rem;
+            z-index: 100;
+            display: none;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        background-color 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+                        border-color 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 0.8s ease;
+        }
+
+        .back-btn:hover {
+            transform: translateX(-5px);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .header-top {
+            position: fixed;
+            top: 2rem;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="font-sans antialiased text-white">
+
+    <!-- Global Background -->
+    <div class="fixed inset-0 z-[-1]">
+        <img src="makerere_university_tower-1 (1).jpg" alt="University Background" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-black/70"></div>
+    </div>
+
+    <!-- Header Overlay -->
+    <div class="header-top flex flex-col items-center">
+        <div class="flex items-center gap-4 md:gap-10 animate-header">
+            <img src="./mak100-logo-dark-emblem.png" alt="Mak 100" class="h-16 md:h-24 drop-shadow-lg">
+            <h1 class="text-2xl md:text-4xl font-black tracking-tighter uppercase"><span class="text-red-500">MAK</span><span class="text-green-400">-AUTH</span></h1>
+            <img src="./Mak-Logo.png" alt="Logo" class="h-16 md:h-24 drop-shadow-lg">
+        </div>
+        <p class="text-white/70 text-[10px] md:text-base mt-4 font-medium tracking-[0.5em] uppercase animate-header-p">Webmail Self Help Portal</p>
+    </div>
+
+    <!-- Back Button -->
+    <button onclick="resetPanels()" class="back-btn bg-white/10 backdrop-blur-md border border-white/20 px-4 py-2 md:px-6 md:py-3 rounded-full flex items-center gap-3">
+        <i class="fas fa-arrow-left"></i>
+        <span class="font-bold uppercase text-[10px] md:text-xs tracking-widest">Change Account Type</span>
+    </button>
+
+    <div class="split-container flex-col md:flex-row">
+        <!-- Student Panel -->
+        <div id="student-panel" class="panel group" onclick="expandPanel(this, 'red')">
+            <div class="panel-bg" style="background-image: url('bgnew.jpg'); filter: grayscale(0.5) contrast(1.2) brightness(0.6);"></div>
+            <div class="panel-overlay bg-red-950/50 group-hover:bg-red-900/40"></div>
+            
+            <div class="panel-content px-6 md:px-8">
+                <div class="floating-wrapper mb-4 md:mb-6">
+                    <div class="icon-shield">
+                        <i class="fas fa-user-graduate text-5xl md:text-7xl block drop-shadow-2xl floating-icon"></i>
+                    </div>
+                </div>
+                <h2 class="text-3xl md:text-5xl font-black mb-2 uppercase tracking-tighter">Students</h2>
+                <p class="text-white/60 font-medium italic text-sm md:text-base">Welcome</p>
+
+                <div class="panel-submenu text-left space-y-3 md:space-y-4">
+                    <a href="http://localhost/mak-auth/index.php" target="_blank" onclick="handleLinkClick(this)"
+                        class="submenu-link flex items-center p-4 md:p-5 bg-white text-gray-900 rounded-xl md:rounded-2xl">
+                        <i class="fas fa-envelope-open text-red-600 mr-4 md:mr-5 text-xl md:text-2xl transition-transform"></i>
+                        <div>
+                            <span class="block font-bold text-base md:text-lg">Activate webmail</span>
+                            <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wider">New Students only</span>
+                        </div>
+                        <i class="fas fa-circle-notch fa-spin loading-spinner"></i>
+                    </a>
+                    <a href="http://localhost/mak-auth/index.php?step=recovery" target="_blank" onclick="handleLinkClick(this)"
+                        class="submenu-link flex items-center p-4 md:p-5 bg-white text-gray-900 rounded-xl md:rounded-2xl">
+                        <i class="fas fa-key text-red-600 mr-4 md:mr-5 text-xl md:text-2xl transition-transform"></i>
+                        <div>
+                            <span class="block font-bold text-base md:text-lg">Password Recovery</span>
+                            <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Change or Reset</span>
+                        </div>
+                        <i class="fas fa-circle-notch fa-spin loading-spinner"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Staff Panel -->
+        <div id="staff-panel" class="panel group" onclick="expandPanel(this, 'green')">
+            <div class="panel-bg" style="background-image: url('makerere_university_tower-1 (1).jpg'); filter: grayscale(0.5) contrast(1.2) brightness(0.6);"></div>
+            <div class="panel-overlay bg-green-950/50 group-hover:bg-green-900/40"></div>
+            
+            <div class="panel-content px-6 md:px-8">
+                <div class="floating-wrapper mb-4 md:mb-6">
+                    <div class="icon-shield">
+                        <i class="fas fa-user-tie text-5xl md:text-7xl block drop-shadow-2xl floating-icon"></i>
+                    </div>
+                </div>
+                <h2 class="text-3xl md:text-5xl font-black mb-2 uppercase tracking-tighter">Staff</h2>
+                <p class="text-white/60 font-medium italic text-sm md:text-base">Secure access</p>
+
+                <div class="panel-submenu text-left space-y-3 md:space-y-4">
+                    <div class="p-4 md:p-5 bg-white/10 backdrop-blur-md border border-white/20 rounded-xl md:rounded-2xl">
+                        <div class="flex items-center mb-2 md:mb-3">
+                            <i class="fas fa-info-circle text-green-400 mr-3 md:mr-4 text-xl md:text-2xl"></i>
+                            <span class="font-bold text-base md:text-lg">Creation Info</span>
+                        </div>
+                        <p class="text-[12px] md:text-sm text-white/80 leading-relaxed">Staff accounts are created via EHRMS or your Unit/College LAN Administrator.</p>
+                    </div>
+                    <a href="http://localhost/mak-auth/index.php?step=recovery" target="_blank" onclick="handleLinkClick(this)"
+                        class="submenu-link flex items-center p-4 md:p-5 bg-white text-gray-900 rounded-xl md:rounded-2xl">
+                        <i class="fas fa-key text-green-600 mr-4 md:mr-5 text-xl md:text-2xl transition-transform"></i>
+                        <div>
+                            <span class="block font-bold text-base md:text-lg">Password Recovery</span>
+                            <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Secure Reset</span>
+                        </div>
+                        <i class="fas fa-circle-notch fa-spin loading-spinner"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="fixed bottom-8 left-0 right-0 z-50 text-center pointer-events-none footer-links">
+        <p class="text-white/40 text-xs font-bold uppercase tracking-[0.3em]">
+            <a href="https://support.mak.ac.ug/" target="_blank" class="pointer-events-auto hover:text-white transition-colors">Help</a> &bull;
+            <a href="https://www.facebook.com/MakDICTS" target="_blank" class="pointer-events-auto hover:text-white transition-colors">Facebook</a> &bull;
+            <a href="https://twitter.com/DICTSMakerere" target="_blank" class="pointer-events-auto hover:text-white transition-colors">Twitter</a>
+        </p>
+    </div>
+
+    <script>
+        // Initial Animations
+        window.addEventListener('load', () => {
+            const tl = gsap.timeline({ defaults: { ease: "power4.out", duration: 1.2 } });
+
+            tl.from(".animate-header", { y: -50, opacity: 0 })
+              .from(".animate-header-p", { y: -20, opacity: 0 }, "-=0.8")
+              .from(".panel", { 
+                  flex: 0, 
+                  opacity: 0, 
+                  stagger: 0.2, 
+                  ease: "expo.inOut", 
+                  duration: 1.5 
+              }, "-=0.5")
+              .from(".panel-content i, .panel-content h2, .panel-content p", { 
+                  y: 40, 
+                  opacity: 0, 
+                  stagger: 0.1 
+              }, "-=0.5")
+              .from(".footer-links", { y: 20, opacity: 0 }, "-=0.5");
+        });
+
+        // Hover Effects
+        document.querySelectorAll('.panel').forEach(panel => {
+            const bg = panel.querySelector('.panel-bg');
+            
+            panel.addEventListener('mouseenter', () => {
+                if (panel.classList.contains('active')) return;
+                
+                gsap.to(panel, { 
+                    flex: 1.3, 
+                    duration: 0.8, 
+                    ease: "power2.out", 
+                    overwrite: "auto" 
+                });
+                gsap.to(bg, { 
+                    scale: 1.08, 
+                    duration: 1.2, 
+                    ease: "power2.out", 
+                    overwrite: "auto" 
+                });
+            });
+
+            panel.addEventListener('mouseleave', () => {
+                if (panel.classList.contains('active')) return;
+                
+                gsap.to(panel, { 
+                    flex: 1, 
+                    duration: 0.6, 
+                    ease: "power2.inOut", 
+                    overwrite: "auto" 
+                });
+                gsap.to(bg, { 
+                    scale: 1, 
+                    duration: 0.8, 
+                    ease: "power2.inOut", 
+                    overwrite: "auto" 
+                });
+            });
+        });
+
+        function expandPanel(panel, theme) {
+            if (panel.classList.contains('active')) return;
+
+            const otherPanel = document.querySelector(`.panel:not(#${panel.id})`);
+            const submenu = panel.querySelector('.panel-submenu');
+            const title = panel.querySelector('h2');
+            const shield = panel.querySelector('.icon-shield');
+            const desc = panel.querySelector('p');
+
+            // Set layout state
+            panel.classList.add('active');
+            
+            // Animation for expansion
+            gsap.to(panel, { flex: 100, duration: 1.2, ease: "expo.inOut" });
+            gsap.to(otherPanel, { flex: 0, opacity: 0, duration: 1, ease: "expo.inOut", onComplete: () => otherPanel.style.pointerEvents = "none" });
+
+            // Header hide
+            gsap.to(".header-top", { y: -100, opacity: 0, duration: 0.6, ease: "power3.inOut" });
+            gsap.to(".footer-links", { y: 100, opacity: 0, duration: 0.6, ease: "power3.inOut" });
+
+            // Back button show
+            const backBtn = document.querySelector('.back-btn');
+            backBtn.style.display = "flex";
+            gsap.to(backBtn, { opacity: 1, y: 0, delay: 0.8, duration: 0.6, ease: "back.out(1.7)" });
+
+            // Animate content
+            const tl = gsap.timeline();
+            tl.to([shield, title, desc], { 
+                y: window.innerWidth < 768 ? -20 : -50, 
+                scale: 0.8,
+                duration: 1, 
+                ease: "expo.out" 
+            })
+              .set(submenu, { display: "block", opacity: 1, y: 0 })
+              .fromTo(submenu.children, 
+                { opacity: 0, y: 20 }, 
+                { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.15 }, 
+                "-=0.6"
+              );
+        }
+
+        function resetPanels() {
+            const activePanel = document.querySelector('.panel.active');
+            const otherPanel = document.querySelector(`.panel:not(.active)`);
+            const submenu = activePanel.querySelector('.panel-submenu');
+            const title = activePanel.querySelector('h2');
+            const shield = activePanel.querySelector('.icon-shield');
+            const desc = activePanel.querySelector('p');
+
+            // Reset layout
+            activePanel.classList.remove('active');
+            
+            gsap.to([activePanel, otherPanel], { flex: 1, opacity: 1, duration: 1.2, ease: "expo.inOut" });
+            otherPanel.style.pointerEvents = "auto";
+
+            // Header/Footer show
+            gsap.to(".header-top", { y: 0, opacity: 1, duration: 1, ease: "expo.out" });
+            gsap.to(".footer-links", { y: 0, opacity: 1, duration: 1, ease: "expo.out" });
+
+            // Back button hide
+            const backBtn = document.querySelector('.back-btn');
+            gsap.to(backBtn, { opacity: 0, y: -20, duration: 0.5, ease: "power3.in", onComplete: () => backBtn.style.display = "none" });
+
+            // Reset content
+            gsap.to(submenu, { opacity: 0, y: 30, duration: 0.5, ease: "power3.in", onComplete: () => submenu.style.display = "none" });
+            gsap.to([shield, title, desc], { y: 0, scale: 1, duration: 1, ease: "expo.inOut" });
+        }
+    </script>
+</body>
+
+</html>
